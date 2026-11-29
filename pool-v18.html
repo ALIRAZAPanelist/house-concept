@@ -6410,14 +6410,33 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   // one DecoDeck surface inside the pool barrier: view deck (NEW_DECK, 33.6 m2), the deck round the island (5.2 m2) and the strips
   // between the coping and the barrier over the old band. A keyhole polygon: the pool is the hole, slit along the island edge.
   // v15: the deck's OUTER line only; the pool (RIM_OUT) is cut out as a hole, so the timber runs all round the water
-  const POOLDECK = [[9.35, 20.5], [10.05, 20.5], [10.05, 22.4], [12.67, 22.4], [12.67, 17.1], [EAST_X, 17.1], [EAST_X, WEDGE_Y], [23.71, 25.8], [9.32, 25.82]];   // v14b: no jog (the step-out is closed off)
+  // v21 (29 Nov, the owner on the v20b render: the garden edges were 'one sharp line between the stone and the wood', 'curves with sharp corners ...
+  // like a Windows 98 paint drawing', and the end garden cut off from the view-side bed by timber, 'it should be connected ... flow through ...
+  // elegant'): every garden edge is ONE smooth curve, a centripetal Catmull-Rom through a few control points sampled every 4 cm (no corners, no
+  // wobble), and the end garden and the view-side bed are one garden, so the deck is the hull with the pool and that garden cut out of it
+  const SPLINE = (C, step) => { const n0 = C.length, out = [], E = [[2 * C[0][0] - C[1][0], 2 * C[0][1] - C[1][1]], ...C, [2 * C[n0 - 1][0] - C[n0 - 2][0], 2 * C[n0 - 1][1] - C[n0 - 2][1]]];
+    const tj = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-4;
+    for (let i = 1; i < E.length - 2; i++) { const p0 = E[i - 1], p1 = E[i], p2 = E[i + 1], p3 = E[i + 2], t1 = tj(p0, p1), t2 = t1 + tj(p1, p2), t3 = t2 + tj(p2, p3);
+      const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+      for (let k = 0; k < n; k++) { const t = t1 + (t2 - t1) * k / n, L = (a, b, ta, tb) => [0, 1].map((q) => ((tb - t) * a[q] + (t - ta) * b[q]) / (tb - ta));
+        const A1 = L(p0, p1, 0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3), B1 = L(A1, A2, 0, t2), B2 = L(A2, A3, t1, t3);
+        out.push(L(B1, B2, t1, t2).map((v) => +v.toFixed(4))); } }
+    out.push(C[n0 - 1].slice()); return out; };
+  const HALFY = (poly, y0, below) => { const out = [], sd = (p) => (below ? y0 - p[1] : p[1] - y0);      // the part of a polygon below / above a line Y = y0
+    for (let j = 0; j < poly.length; j++) { const p = poly[j], q = poly[(j + 1) % poly.length], sp = sd(p), sq = sd(q);
+      if (sp >= 0) out.push(p); if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([+(p[0] + (q[0] - p[0]) * t).toFixed(4), +(p[1] + (q[1] - p[1]) * t).toFixed(4)]); } }
+    return out; };
+  const POOLDECK = [[9.35, 20.5], [10.05, 20.5], [10.05, 17.1], [EAST_X, 17.1], [EAST_X, WEDGE_Y], [23.71, 25.8], [9.32, 25.82]];   // v21: the hull (the one garden is a hole in it, like the pool)   // v14b: no jog (the step-out is closed off)
   // outside the pool barrier, east of X 24.22: the old east deck (survey: timber, raised, over falling ground) re-decked as one
   // surface. North of Y 20.3 it is the wedge (1.0 m glass fall rail on the boundary edge); south of it, the lounger court with the
   // pebble tray set into the boards, and the existing pump screen along the boundary edge (Y 20.3 -> 16.46, where the cable rail ends).
   const EDECK = [[EAST_X + 0.03, 16.47], [28.64, 16.46], [diagX(WEDGE_Y - 0.06), WEDGE_Y - 0.06], [EAST_X + 0.03, WEDGE_Y - 0.06]];
   const WEDGE = [[EAST_X, 20.3], [diagX(20.3), 20.3], [EAST_X, WEDGE_Y]];                 // 26.61, 20.3: the surveyed edge where the cable rail ends
   // v15: the moss garden in the wedge (3.0 m2), 0.23 m in from the glass side, 0.3 m in from the boundary diagonal; rocks [x, y, X, Y, deg, H]
-  const MOSS = [[24.6, 19.9], [diagX(19.9) - 0.15, 19.9], [24.6, 23.83]];
+  // v21: the garden along the boundary meets the walk at the water in one long curve (0.7 - 1.1 m of timber), not the straight line at X 24.6; its north tip is rounded
+  const GARDEN_IN = SPLINE([[24.5, 16.7], [24.45, 17.6], [24.62, 18.9], [24.95, 20.3], [24.98, 21.4], [24.75, 22.6], [24.72, 23.0], [24.79, 23.3], [+(diagX(23.22) - 0.15).toFixed(4), 23.22]], 0.04);
+  const GARDEN = GARDEN_IN.concat([[+(diagX(16.7) - 0.15).toFixed(4), 16.7]]);
+  const MOSS = HALFY(GARDEN, 19.9, false);
   const MOSS_ROCKS = [[25.4, 20.95, 0.42, 0.34, 15, 0.28], [25.27, 21.55, 0.28, 0.24, -20, 0.2], [25.75, 20.62, 0.3, 0.25, 40, 0.2]];
   const WEDGE_RAIL = null;   // v16: the bamboo boundary fence (1.8 m) is the fall barrier too
   const SCREEN = [[diagX(24.72) - 0.05, 24.72], [diagX(16.62) - 0.05, 16.62]];   // v16: the bamboo fence runs the WHOLE boundary edge, Y 16.62 -> 24.72 (9.3 m)           // pump screen, reclad: charcoal fibre-cement slats on black posts
@@ -6425,9 +6444,9 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   // big pale flat stepping stones flush; two loungers (white cushions) >= 0.9 m off the glass
   const GYMSTRIP = [[EAST_X, 15.55], [28.3, 15.55], [28.64, 16.46], [EAST_X, 16.47]];
   // v16: ONE garden along the fence (12.6 m2): GARDEN = the deck opening; BED = its pebble part, MOSS = its moss part
-  const GARDEN = [[24.6, 16.72], [28.35, 16.72], [24.6, 23.83]];
-  const BED = [[24.6, 16.72], [28.35, 16.72], [diagX(19.9) - 0.15, 19.9], [24.6, 19.9]];             // 0.29 / 0.11 m inside the boundary edge, 0.38 m off the glass; 9.0 m2
-  const STEPPERS = [[24.98, 17.25, 0.6, 0.9, 3], [24.98, 18.25, 0.6, 0.9, -4], [25.0, 19.25, 0.6, 0.9, 5], [27.72, 17.08, 0.45, 0.4, 20]];   // v13: irregular pale flat stones (p02), drawn as blobs inside these boxes   // [x, y, X length, Y width, deg], 900 x 600 x 40
+  // v21: GARDEN is defined with MOSS above (one curve)
+  const BED = HALFY(GARDEN, 19.9, true);             // 0.29 / 0.11 m inside the boundary edge, 0.38 m off the glass; 9.0 m2
+  const STEPPERS = [[24.98, 17.25, 0.6, 0.9, 3], [24.98, 18.25, 0.6, 0.9, -4], [25.15, 19.3, 0.6, 0.9, 5], [27.72, 17.08, 0.45, 0.4, 20]];   // v21: the third stone 0.15 m in, off the new curve   // v13: irregular pale flat stones (p02), drawn as blobs inside these boxes   // [x, y, X length, Y width, deg], 900 x 600 x 40
   const LOUNGERS = [[25.45, 16.9, 1.9, 0.72], [25.45, 17.92, 1.9, 0.72]];                // [x0, y0, length X, width Y], head to +X, 1.23 m off the glass
   // v11 'p02': the pair on the timber at the water (view deck, steps end): [centre x, centre y, head direction rad]; heads 0.26 m off the
   // water's edge, facing the view; 0.88 m clear to the outer glass. The side table between them [x, y, X, Y].
@@ -6440,11 +6459,14 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   // the water and the view glass becomes a moss garden (a lined, irrigated tray in the deck frame, like the pebble tray), stepping stones through it
   // v20 (the owner: 'too perfect...too seperate... it's like each bit is a different landscaper'): one garden by one hand. The moss meets the
   // timber in a soft irregular line and wraps round the deck the loungers stand on; the same granite, moss, pebbles and plants run through it all
-  const VIEW_MOSS = (() => { const P = [[23.62, 25.69], [9.45, 25.71], [9.47, 24.6]];
-    for (let x = 9.45; x <= 18.45; x += 0.3) P.push([x, 23.42 + 0.17 * Math.sin(1.25 * x) + 0.07 * Math.sin(3.4 * x + 1.0)]);
-    for (const [x, y] of [[18.75, 23.62], [19.0, 24.05], [19.15, 24.55], [19.45, 24.88], [19.9, 25.02]]) P.push([x, y]);
-    for (let x = 20.2; x <= 23.62; x += 0.3) P.push([Math.min(x, 23.62), 25.08 + 0.09 * Math.sin(2.1 * x)]);
-    return P; })();
+  // v21: the end garden and the view-side bed are ONE garden: from the house glass, round the west end (where the timber strip and the glass panel
+  // between them are gone) and along the whole view side to the lounger bay, which it wraps. Its edge to the timber walk round the water is one curve
+  // (0.7 - 0.85 m of timber at the west end and the corner, 0.85 - 1.1 m on the view side); its other sides sit 60 - 110 mm inside the glass
+  const WG_IN = SPLINE([[12.62, 17.16], [12.66, 17.9], [12.56, 19.3], [12.68, 20.7], [12.72, 21.8], [12.76, 22.6], [13.0, 23.3], [13.6, 23.62], [14.4, 23.7], [16.0, 23.86],
+    [17.6, 23.72], [18.6, 23.86], [19.15, 24.3], [19.38, 24.85], [19.95, 25.18], [21.0, 25.22], [22.2, 25.18], [23.05, 25.25], [23.5, 25.45], [23.56, 25.7]], 0.04);
+  const VIEW_MOSS = WG_IN.concat([[9.45, 25.71], [9.47, 20.58], [10.11, 20.58], [10.11, 17.16]]);
+  // v21: the court lawn meets the gravel under the overhang in the same kind of curve (was a straight steel line at Y 18.75)
+  const LAWN_EDGE = SPLINE([[4.27, 18.62], [5.6, 18.92], [7.4, 18.68], [8.9, 18.86], [10.0, 18.76]], 0.04);
   // v13: p02's wide stepped slate platform, nested L terraces from the step-out corner [polygon, top RL]; the step-out floor is the top
   const P02_STEPS = [
     // v14: the step-out is closed off, so the platform starts at the straight house edge (Y 17.85); re-levelled 105.78 / .50 / .22 / 104.94
@@ -6462,18 +6484,20 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     // v18 (29 Nov, the owner: 'bamboo was suppose to be nicely in the garden and not be the wall'): the bamboo-look fences are gone; living
     // clumps grow in the gardens instead: two more along the boundary garden, a grove behind the end olive, and clumps at the back of the court lawn
     [26.1, 20.75, 1.9], [27.55, 17.6, 1.8],
-    [10.45, 17.55, 2.0], [10.4, 18.8, 1.9], [10.5, 20.15, 2.0], [10.4, 21.45, 1.8], [10.55, 22.1, 1.7],
-    [4.75, 20.1, 2.0], [5.95, 20.15, 1.8], [7.9, 20.15, 1.9], [9.55, 20.05, 1.8],
+    // v21: the five clumps in a line along the west glass and the four along the court's edge read as a wall between the court and the garden:
+    // two clumps at the west end, one where the garden turns the corner, two at the court
+    [10.5, 17.6, 2.0], [10.35, 21.0, 1.9], [10.05, 22.75, 1.8],
+    [4.85, 20.1, 2.0], [8.4, 20.12, 1.8],
     [9.9, 25.35, 1.9], [23.15, 25.42, 1.8]];   // v20: the moss garden's ends   // v16: two more clumps along the fence, north part
   // v14b (9 Nov, the owner: "which means glass fencing can be straight too"): with the step-out closed off, the house-side glass runs
   // in ONE straight line at Y 17.1 from the island to the east glass (X 24.22); the jog to Y 16.3 round the old step-out is gone
   const GRADE = [[10.05, 17.1], [EAST_X, 17.1], [EAST_X, 16.6], [diagX(16.6) - 0.06, 16.6]];   // v16: glass only on the house side and along the gym strip
-  const WEST_SCREEN = [[[10.05, 17.1], [10.05, 20.5]], [[10.05, 20.5], [9.39, 20.5]], [[10.05, 20.5], [10.05, 22.4]]];   // v16c: + a backdrop panel to Y 22.4 so the bamboo spans the whole garden behind the olive (p01)   // v16: bamboo-look screen behind the end olive (pool side = rails side)
+  const WEST_SCREEN = [[[10.05, 17.1], [10.05, 20.5]], [[10.05, 20.5], [9.39, 20.5]]];   // v21: the backdrop panel X 10.05, Y 20.5-22.4 is gone (the garden runs through)   // v16c: + a backdrop panel to Y 22.4 so the bamboo spans the whole garden behind the olive (p01)   // v16: bamboo-look screen behind the end olive (pool side = rails side)
   // the pool glass on the deck's OUTER edge, where the cable rail is today (40 mm in from the edge), slim black rail over the drop
   const EDGE = [[diagX(WEDGE_Y - 0.06) - 0.04, WEDGE_Y - 0.06], [23.69, 25.76], [9.36, 25.78], [9.39, 20.52]];
   const GATE = { y: 16.6, x0: 24.45, x1: 25.35 };   // v16: from the gym strip into the pool area, opens out toward the gym strip
   // boulders [x, y, plan length, plan width, angle deg (CCW), height]; 6 t of sandstone with the buried parts (v3.json)
-  const EDGE_B = [[12.15, 18.5, 0.9, 0.7, 15, 0.55], [12.15, 20.3, 1.0, 0.75, -10, 0.6], [12.2, 21.75, 0.8, 0.6, 20, 0.48], [12.3, 19.4, 0.55, 0.42, 0, 0.4]];   // v15: along the garden's edge facing the new west-end deck   // at the water's edge, 9 Nov: X +0.573 with the re-registered survey pool
+  const EDGE_B = [[12.15, 18.5, 0.9, 0.7, 15, 0.55], [12.2, 21.75, 0.8, 0.6, 20, 0.48], [12.3, 19.4, 0.55, 0.42, 0, 0.4]];   // v21: three, a pair and a single (four in a column read as a row)   // v15: along the garden's edge facing the new west-end deck   // at the water's edge, 9 Nov: X +0.573 with the re-registered survey pool
   const ISL_B = [[10.6, 19.4, 0.9, 0.7, 10, 0.55], [11.0, 21.7, 0.75, 0.55, -20, 0.48]];
   const STAND = null;                                                                   // v11: the tall standing stone is gone (not in p02)
   const COURT_B = [[5.77, 19.2, 1.1, 0.8, 25, 0.70]];   // with the court's west edge (9 Nov)
@@ -6553,6 +6577,16 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
       out.push([c[0] + bx * d / ch, c[1] + by * d / ch]); }
     return out;
   }
+
+  // v21: distance from a point to a polygon's outline
+  function distPoly(poly, x, y) { let d = 1e18; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const ax = poly[j][0], ay = poly[j][1], dx = poly[i][0] - ax, dy = poly[i][1] - ay, L2 = dx * dx + dy * dy || 1e-12;
+    let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = ax + t * dx - x, ey = ay + t * dy - y, e = ex * ex + ey * ey; if (e < d) d = e; } return Math.sqrt(d); }
+  // v21: a thin steel edge along a curve as ONE mesh (both faces, crisp), not one box a segment
+  function ribbon(pts, t, zb, zt, m, closed) { const n = pts.length, P = [], I = [], h = t / 2;
+    for (let i = 0; i < n; i++) { const a = pts[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * h, ny = dx / L * h, p = pts[i];
+      P.push([p[0] + nx, p[1] + ny, zb], [p[0] + nx, p[1] + ny, zt], [p[0] - nx, p[1] - ny, zt], [p[0] - nx, p[1] - ny, zb]); }
+    for (let i = 0; i < (closed ? n : n - 1); i++) { const a = 4 * i, b = 4 * ((i + 1) % n); for (let k = 0; k < 3; k++) I.push(a + k, b + k, b + k + 1, a + k, b + k + 1, a + k + 1, a + k, b + k + 1, b + k, a + k, a + k + 1, b + k + 1); }
+    return meshM(P, I, m, { flat: true }); }
 
   // ---------------------------------------------------------------- materials (names 'pool2_<class>' are read by the Blender exporter)
   const M = (name, c, o) => { const m = ctx.mat(c, o); m.name = 'pool2_' + name; return m; };
@@ -6838,8 +6872,9 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     // with the boards, a black steel angle round its rim
     const bed = prism(BED, RL.deck - 0.09, RL.bed - 0.02, MAT.pebble); bed.name = 'pool2_pebbles_court_bed'; g.add(bed);
     const parts = [], U = ico(1);
-    for (let y = 16.72 + 0.045; y < 19.97; y += 0.09) for (let x = 24.6 + 0.045; x < 28.35; x += 0.09) {   // v13: 80-120 mm river stones (p02)
-      const px = x + (R() - 0.5) * 0.05, py = y + (R() - 0.5) * 0.05; if (!inside(insetPoly(BED, 0.03), px, py)) continue;
+    const insBED = insetPoly(BED, 0.03);   // v21
+    for (let y = 16.7 + 0.045; y < 19.97; y += 0.09) for (let x = 24.4 + 0.045; x < 28.4; x += 0.09) {   // v13: 80-120 mm river stones (p02)
+      const px = x + (R() - 0.5) * 0.05, py = y + (R() - 0.5) * 0.05; if (!inside(insBED, px, py)) continue;
       if (STEPPERS.some((t) => Math.abs(px - t[0]) < t[2] / 2 + 0.03 && Math.abs(py - t[1]) < t[3] / 2 + 0.03)) continue;
       const sc = 0.04 + R() * 0.014, a = R() * Math.PI, ca = Math.cos(a), sa = Math.sin(a), sx = sc * (1 + R() * 0.3), sy = sc * (0.8 + R() * 0.2), sz = sc * 0.55;
       parts.push({ P: U.V.map((v) => { const qx = v[0] * sx, qy = v[1] * sy; return [px + qx * ca - qy * sa, py + qx * sa + qy * ca, RL.bed - 0.02 + v[2] * sz]; }), I: U.I }); }
@@ -6848,7 +6883,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
       const pts = [], nv = 11, ph = R() * 6.28; for (let i = 0; i < nv; i++) { const a = Math.PI * 2 * i / nv + (R() - 0.5) * 0.35, rr = 0.62 + R() * 0.38 + 0.12 * Math.sin(3 * a + ph); pts.push([lx / 2 * rr * Math.cos(a), ly / 2 * rr * Math.sin(a)]); }   // v16d: truly irregular flat stones (p02's crazy paving), no regular polygons
       for (let i = 0; i < pts.length; i++) { const [u, v] = pts[i]; pts[i] = [x + u * c - v * sn, y + u * sn + v * c]; }
       const m = prism(pts, RL.bed - 0.04, RL.bed + 0.003, MAT.stepper); m.name = 'pool2_stepping_stone_' + (k + 1); g.add(m); });
-    for (let i = 0; i < GARDEN.length; i++) g.add(seg(GARDEN[i], GARDEN[(i + 1) % GARDEN.length], 0.006, RL.deck - 0.09, RL.deck, MAT.black));   // v16: one tray edge
+    { const e = ribbon(GARDEN, 0.006, RL.deck - 0.09, RL.deck, MAT.black, true); e.name = 'pool2_garden_edge'; g.add(e); }   // v21: one curved steel edge   // v16: one tray edge
     // v11: two loungers on the pebbles (p02), restyled as the deck pair: solid acacia, cream-white cushions, heads to +X
     LOUNGERS.forEach((l) => { const [x0, y0, lx, ly] = l; lounger(g, x0 + lx / 2, y0 + ly / 2, 0, lx, ly, RL.bed); });
     add(g);
@@ -6870,19 +6905,20 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   const moundZ = (x, y) => {
     const bump = 0.55 * Math.exp(-(((x - 10.95) / 0.85) ** 2 + ((y - 20.6) / 1.5) ** 2)) + 0.2 * Math.exp(-(((x - 10.7) / 0.7) ** 2 + ((y - 18.3) / 0.8) ** 2))
       + 0.12 * Math.exp(-(((x - 11.0) / 0.5) ** 2 + ((y - 21.8) / 0.5) ** 2));
-    const edge = Math.min(x - 10.05, 12.67 - x, y - 17.1, 22.4 - y), fall = Math.max(0, Math.min(1, edge / 0.4));
-    const east = Math.max(0, Math.min(1, (12.67 - x) / 0.9));                                         // falls to the pebble beach
-    return RL.pave + 0.03 + bump * fall * (0.35 + 0.65 * east);
+    // v21: the moss carpet's level everywhere (was RL.pave + 0.03 on the old rectangular island); the mound falls to it softly toward every edge
+    const base = RL.deck - 0.006; if (bump < 1e-4 || !inside(VIEW_MOSS, x, y)) return base;
+    const e = distPoly(VIEW_MOSS, x, y), fall = sm(Math.min(1, e / 0.5)), soft = Math.min(1, e / 0.9);
+    return base + bump * fall * (0.35 + 0.65 * soft);
   };
   {
     const g = new THREE.Group(); g.name = 'pool2_island';
     g.add(prism(SOIL, 104.6, RL.pave, MAT.render));
-    const nx = 45, ny = 106, P = [], I = [], col = [], x0 = 10.05, x1 = 12.67, y0 = 17.1, y1 = 22.4;
+    if (false) { const nx = 45, ny = 106, P = [], I = [], col = [], x0 = 10.05, x1 = 12.67, y0 = 17.1, y1 = 22.4;   // v21: off - the mound is part of the one moss carpet (pool2_moss_view_mounds)
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, y = y0 + (y1 - y0) * j / ny; P.push([x, y, moundZ(x, y)]);
       const shade = y < OVERHANG_Y ? 1 : 0, mo = Math.max(0, Math.min(1, 0.6 + fbm(x * 2.2, y * 2.2, 0, 3) * 1.4 + (shade ? 0.3 : 0)));
       const soil = [0.16, 0.12, 0.08], moss = [0.085, 0.15, 0.035]; /* v20: the same moss green as the view garden (was lime) */ col.push(soil[0] + (moss[0] - soil[0]) * mo, soil[1] + (moss[1] - soil[1]) * mo, soil[2] + (moss[2] - soil[2]) * mo); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(a, b, d, a, d, c); }
-    g.add(meshM(P, I, MAT.mound, { col }));
+    g.add(meshM(P, I, MAT.mound, { col })); }
     // the island strip on the old paving (X 12.1 to the coping): a thin soil skin under the pebble beach
     // v15: the island strip (X 12.67 to the water) and its slate rim are gone: the timber deck and rim board run across the west end
     add(g);
@@ -6946,7 +6982,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
       parts.push({ P: U.V.map((v) => { const px = v[0] * sx, py = v[1] * sy; return [x + px * ca - py * sa, y + px * sa + py * ca, z + sz * 0.6 + v[2] * sz]; }), I: U.I }); };
     const nearB = (x, y, list, pad) => list.some((b) => Math.hypot((x - b[0]) / (b[2] / 2 + pad), (y - b[1]) / (b[3] / 2 + pad)) < 1);
     // beach: from the mound's foot (X ~11.8) over the strip to the coping, thinning out on the coping to the water edge
-    for (let y = 17.3; y < 22.45; y += 0.085) for (let x = 12.32; x < 13.49; x += 0.085) {
+    if (false) for (let y = 17.3; y < 22.45; y += 0.085) for (let x = 12.32; x < 13.49; x += 0.085) {   // v21: no pebble strip along the edge (the moss meets the timber as everywhere)
       const px = x + (R() - 0.5) * 0.05, py = y + (R() - 0.5) * 0.05;
       if (!inside(ISLAND, px, py)) continue;
       if (px > 13.04 && (R() < 0.45 || px > 13.42)) continue;
@@ -6966,10 +7002,10 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     g.add(prism(COURT, 104.9, RL.court - 0.03, MAT.render));
     // v18 (the owner: 'did you never do the grass I showed u in that photo'): p04's lawn on the open part of the court (north of Y 18.75,
     // out from under the floor above), the 1200 x 600 pavers as stepping stones in it, the boulder kept; pale gravel stays only under cover
-    const COVERED = [[4.27, 15.94], [7.8, 15.94], [7.8, 17.65], [10.0, 17.65], [10.0, 18.75], [4.27, 18.75]], LAWN = [[4.27, 18.75], [10.0, 18.75], [10.0, 20.5], [4.27, 20.5]];
+    const COVERED = [[4.27, 15.94], [7.8, 15.94], [7.8, 17.65], [10.0, 17.65]].concat(LAWN_EDGE.slice().reverse()), LAWN = LAWN_EDGE.concat([[10.0, 20.5], [4.27, 20.5]]);   // v21: the curved edge
     const top = prism(COVERED, RL.court - 0.03, RL.court, MAT.gravel); top.name = 'pool2_gravel'; g.add(top);
     const lawn = prism(LAWN, RL.court - 0.03, RL.court + 0.006, MAT.lawn); lawn.name = 'pool2_lawn'; g.add(lawn);
-    g.add(seg([4.27, 18.75], [10.0, 18.75], 0.006, RL.court - 0.08, RL.court + 0.015, MAT.black));   // steel edge between lawn and gravel
+    { const e = ribbon(LAWN_EDGE, 0.006, RL.court - 0.08, RL.court + 0.015, MAT.black, false); e.name = 'pool2_lawn_edge'; g.add(e); }   // v21: steel edge between lawn and gravel, one curve
     // nook base (black pebbles sit on it) and its black steel edge against the island glass
     g.add(prism(NOOK, 104.9, RL.pave, MAT.render));
     for (const [a, b] of [[[4.27, 15.94], [4.27, 20.5]], [[4.27, 20.5], [10.0, 20.5]], [[10.0, 20.5], [10.0, 17.65]], [[10.05, 17.1], [12.67, 17.1]]])
@@ -7099,8 +7135,9 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     const free = (x, y, r) => !LANTERNS.concat(UPLIGHTS.map((u) => [u[0], u[1]])).some((p) => Math.hypot(p[0] - x, p[1] - y) < r) && !allB.some((b) => Math.hypot(x - b[0], y - b[1]) < Math.max(b[2], b[3]) / 2 + 0.08)
       && Math.hypot(x - PODO.trunk[0], y - PODO.trunk[1]) > 0.3;
     const zAt = (x, y) => (x < 12.67 ? moundZ(x, y) : x < 13.04 ? RL.porc + 0.006 : RL.cope);
+    const insVM = insetPoly(VIEW_MOSS, 0.15);   // v21
     let placed = 0; for (let t = 0; t < 6000 && placed < 34; t++) { const x = 10.25 + R() * 2.9, y = 17.3 + R() * 5.0;
-      if (!inside(ISLAND, x, y) || (y > OVERHANG_Y && R() < 0.35) || !free(x, y, 0.22) || plants.ferns.some((f) => Math.hypot(f[0] - x, f[1] - y) < 0.3)) continue;
+      if (!inside(ISLAND, x, y) || !inside(insVM, x, y) || (y > OVERHANG_Y && R() < 0.35) || !free(x, y, 0.22) || plants.ferns.some((f) => Math.hypot(f[0] - x, f[1] - y) < 0.3)) continue;
       fern(x, y, zAt(x, y), 0.34 + R() * 0.14); placed++; }
     const WG = [[4.27, 20.5], [9.3, 20.5], [9.3, 27.6], [6.57, 27.6], [3.57, 23.5]];   // v7: west of the restored west deck (X 9.32)
     placed = 0; for (let t = 0; t < 3000 && placed < 16; t++) { const x = 4.57 + R() * 4.6, y = 20.75 + R() * 1.45; if (!inside(WG, x, y)) continue; fern(x, y, terrainAt(x, y), 0.45 + R() * 0.15); placed++; }
@@ -7110,13 +7147,12 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     const blades = [];
     const tuft = (x, y, z, h, list) => { list.push([+x.toFixed(3), +y.toFixed(3), +z.toFixed(3), +h.toFixed(2)]); for (let k = 0; k < 7; k++) { const a = R() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), L = h * (0.7 + 0.5 * R());
       blades.push({ P: [[x - s * 0.006, y + c * 0.006, z], [x + s * 0.006, y - c * 0.006, z], [x + c * L * 0.45, y + s * L * 0.45, z + L]], I: [0, 1, 2] }); } };
-    for (let y = 17.25; y < 22.2; y += 0.14) tuft(10.32 + (R() - 0.5) * 0.04, y, moundZ(10.32, y), 0.18, plants.mondo);
-    for (let x = 10.45; x < 12.52; x += 0.14) tuft(x, 22.15 + (R() - 0.5) * 0.04, moundZ(x, 22.15), 0.18, plants.mondo);
+    // v21: no mondo rows (the row along the west glass and the row across the old north edge); mondo now grows in loose drifts along the garden's edge
     for (let i = 0; i < PAVERS.length - 1; i++) { const a = PAVERS[i], b = PAVERS[i + 1]; const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; for (let k = 0; k < 3; k++) tuft(mx + (R() - 0.5) * 0.2, my + (R() - 0.5) * 0.2, RL.court, 0.06, plants.mondo); }
     const bm = merged(blades, MAT.mondo, { noShadow: true }); bm.name = 'pool2_mondo'; g.add(bm);
     // moss cushions (sheet moss / Scleranthus) on the mound and at the boulders' feet, most in the shade and near the water
     const cush = [];
-    placed = 0; for (let t = 0; t < 2000 && placed < 30; t++) { const x = 10.3 + R() * 2.3, y = 17.25 + R() * 5.0; if (!inside(SOIL, x, y) || !free(x, y, 0.18) || plants.moss.some((f) => Math.hypot(f[0] - x, f[1] - y) < 0.24)) continue;
+    placed = 0; for (let t = 0; t < 2000 && placed < 30; t++) { const x = 10.3 + R() * 2.3, y = 17.25 + R() * 5.0; if (!inside(SOIL, x, y) || !inside(insVM, x, y) || !free(x, y, 0.18) || plants.moss.some((f) => Math.hypot(f[0] - x, f[1] - y) < 0.24)) continue;
       const z = moundZ(x, y), r = 0.1 + R() * 0.06; plants.moss.push([+x.toFixed(3), +y.toFixed(3), +z.toFixed(3), +r.toFixed(3)]); cush.push({ P: U.V.map((v) => [x + v[0] * r, y + v[1] * r, z + Math.max(-0.01, v[2]) * r * 0.4]), I: U.I }); placed++; }
     const cm = merged(cush, MAT.moss); cm.name = 'pool2_moss'; g.add(cm);
     add(g);
@@ -7376,21 +7412,34 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   {
     const g = new THREE.Group(); g.name = 'pool2_japanese';
     const mz = prism(VIEW_MOSS, RL.deck - 0.09, RL.deck - 0.006, MAT.mossJ); mz.name = 'pool2_moss_view'; g.add(mz);
-    for (let i = 0; i < VIEW_MOSS.length; i++) g.add(seg(VIEW_MOSS[i], VIEW_MOSS[(i + 1) % VIEW_MOSS.length], 0.006, RL.deck - 0.06, RL.deck + 0.004, MAT.black));
-    { const U0 = ico(2), parts = []; for (let k = 0; k < 16; k++) { const x = 9.9 + R() * 13.4, y = (k % 2 ? 23.45 + R() * 0.45 : 25.0 + R() * 0.55), r = 0.25 + R() * 0.3, h = 0.03 + R() * 0.04;   // v19: kept off the stepping-stone line (Y 24.2-24.8)
-        parts.push({ P: U0.V.map((v) => [x + v[0] * r, y + v[1] * r * (0.7 + R() * 0.3), RL.deck - 0.03 + Math.max(0, v[2]) * h]), I: U0.I.slice() }); }
+    { const e = ribbon(VIEW_MOSS, 0.006, RL.deck - 0.06, RL.deck + 0.004, MAT.black, true); e.name = 'pool2_moss_view_edge'; g.add(e); }   // v21: one curved steel edge
+    // v21: the low moss mounds anywhere in the one garden (kept 0.25 m inside its edge), and the end garden's mound as part of the same carpet:
+    // a 50 mm height field of moundZ, kept where it rises; all of it UV'd in metres like the bed so the moss texture runs on unbroken
+    { const U0 = ico(2), parts = [], insM = insetPoly(VIEW_MOSS, 0.25);
+      for (let t = 0, k = 0; t < 400 && k < 22; t++) { const x = 9.8 + R() * 13.5, y = 22.4 + R() * 3.2, r = 0.25 + R() * 0.3, h = 0.03 + R() * 0.04, ry = 0.7 + R() * 0.3;
+        if (!inside(insM, x, y) || (x < 12.9 && y < 22.6)) continue; k++;
+        const P = U0.V.map((v) => [x + v[0] * r, y + v[1] * r * ry, RL.deck - 0.03 + Math.max(0, v[2]) * h]); parts.push({ P, I: U0.I.slice(), uv: P.flatMap((p) => [p[0], p[1]]) }); }
+      { const st = 0.05, X0 = 10.11, Y0 = 17.16, nx = Math.ceil((13.0 - X0) / st), ny = Math.ceil((23.8 - Y0) / st), ins = insetPoly(VIEW_MOSS, 0.02), P = [], I = [], uv = [], id = new Map();
+        const at = (i, j) => [X0 + i * st, Y0 + j * st], vid = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const [x, y] = at(i, j); id.set(k, P.length); P.push([x, y, moundZ(x, y) + 0.003]); uv.push(x, y); } return id.get(k); };
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+          if (!c.every(([a, b]) => inside(ins, ...at(a, b)))) continue; if (!c.some(([a, b]) => moundZ(...at(a, b)) > RL.deck - 0.004)) continue;
+          const v = c.map(([a, b]) => vid(a, b)); I.push(v[0], v[1], v[2], v[0], v[2], v[3]); }
+        parts.push({ P, I, uv }); }
       const mm = merged(parts, MAT.mossJ); mm.name = 'pool2_moss_view_mounds'; g.add(mm); }
     // v20b: no stepping-stone line (the owner's refs: planting pressed to the water, nothing laid out in rows)
     // half-buried granite rocks in the moss (the same granite as the stones and lanterns)
-    { const U0 = ico(2), parts = []; [[11.65, 23.78, 0.42], [14.45, 25.27, 0.33], [17.75, 25.22, 0.46], [18.85, 24.2, 0.34]].forEach(([x, y, r], k) => {
+    { const U0 = ico(2), parts = []; [[11.65, 23.78, 0.42], [14.45, 25.27, 0.33], [17.75, 25.22, 0.46], [18.45, 24.75, 0.34], [10.6, 24.6, 0.36]].forEach(([x, y, r], k) => { /* v21: the fourth off the walk; a fifth where the garden turns */
         const sx = r * (1.1 + R() * 0.4), sy = r * (0.8 + R() * 0.3), sz = r * (0.55 + R() * 0.25), rot = R() * 3.14, c = Math.cos(rot), sn = Math.sin(rot);
         parts.push({ P: U0.V.map((v) => { const n = 1 + 0.18 * Math.sin(v[0] * 5 + k) * Math.cos(v[1] * 4 - k), lx = v[0] * sx * n, ly = v[1] * sy * n; return [x + lx * c - ly * sn, y + lx * sn + ly * c, RL.deck - 0.03 - sz * 0.4 + (v[2] + 0.4) * sz * n]; }), I: U0.I.slice() }); });
       const rk = merged(parts, MAT.stepper); rk.name = 'pool2_moss_rocks'; g.add(rk); }
     // low planting spilling over the moss edge and round the rocks: mondo grass and small ferns, as in the other gardens
     { const bl = []; const tuft = (x, y, s) => { for (let k = 0; k < 14; k++) { const a = R() * 6.28, L = s * (0.6 + R() * 0.6), lean = 0.35 + R() * 0.4, w = 0.008;
           const tx = x + Math.cos(a) * L * lean, ty = y + Math.sin(a) * L * lean, z0 = RL.deck - 0.02; bl.push({ P: [[x - w * Math.sin(a), y + w * Math.cos(a), z0], [x + w * Math.sin(a), y - w * Math.cos(a), z0], [tx, ty, z0 + L * 0.8]], I: [0, 1, 2] }); } };
-      for (let i = 2; i < VIEW_MOSS.length; i += 1) { const [x, y] = VIEW_MOSS[i]; if (R() < 0.55 && x > 9.6 && x < 23.4 && y < 25.2) tuft(x + (R() - 0.5) * 0.2, y + 0.06 + R() * 0.12, 0.2 + R() * 0.12); }
-      [[11.65, 23.78], [14.45, 25.27], [17.75, 25.22], [18.85, 24.2], [12.55, 25.32]].forEach(([x, y]) => { for (let k = 0; k < 3; k++) tuft(x + (R() - 0.5) * 0.7, y + (R() - 0.5) * 0.5, 0.22 + R() * 0.1); });
+      // v21: loose drifts along the whole curved edge (the end garden too), a little in from it
+      for (let i = 3; i < WG_IN.length - 3; i += 5 + Math.floor(R() * 4)) { const p = WG_IN[i], a = WG_IN[i - 3], b = WG_IN[i + 3], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        let nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; if (!inside(VIEW_MOSS, p[0] + nx * 0.1, p[1] + ny * 0.1)) { nx = -nx; ny = -ny; }
+        if (R() < 0.6) { const d = 0.07 + R() * 0.12; tuft(p[0] + nx * d, p[1] + ny * d, 0.2 + R() * 0.12); } }
+      [[11.65, 23.78], [14.45, 25.27], [17.75, 25.22], [18.45, 24.75], [12.55, 25.32], [10.6, 24.6]].forEach(([x, y]) => { for (let k = 0; k < 3; k++) tuft(x + (R() - 0.5) * 0.7, y + (R() - 0.5) * 0.5, 0.22 + R() * 0.1); });
       const tm = merged(bl, MAT.mondo); tm.name = 'pool2_moss_mondo'; tm.material.side = THREE.DoubleSide; g.add(tm); }
     // Japanese maples (Acer palmatum, red): one in the lawn court, one at the west end of the moss garden
     const maple = (bx, by, bz, H) => { const cu = [], lf = [];
@@ -7406,11 +7455,12 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     maple(6.9, 19.6, RL.court, 2.6);   // v20b: one maple only, in the court
     // v20b: the planted bed (refs: lush, soft, pressed to the water): Japanese forest grass in arching mounds, low clipped cloud shrubs
     { const gl = [], sh = [], U0 = ico(2);
-      for (let k = 0; k < 70; k++) { const cx = 9.7 + R() * 9.1, cy = 23.55 + R() * 2.0; if (!inside(VIEW_MOSS, cx, cy)) continue;
+      const insG = insetPoly(VIEW_MOSS, 0.12);   // v21: through the whole garden north of the end garden's mound, the corner included
+      for (let k = 0; k < 120; k++) { const cx = 9.6 + R() * 9.6, cy = 22.2 + R() * 3.4; if (!inside(insG, cx, cy) || (cx < 12.9 && cy < 22.5)) continue;
         for (let b2 = 0; b2 < 22; b2++) { const a = R() * 6.28, L = 0.28 + R() * 0.22, w = 0.012, tx = cx + Math.cos(a) * L * 0.75, ty = cy + Math.sin(a) * L * 0.75, z0 = RL.deck - 0.02;
           const mx = cx + Math.cos(a) * L * 0.35, my = cy + Math.sin(a) * L * 0.35;
           gl.push({ P: [[cx - w * Math.sin(a), cy + w * Math.cos(a), z0], [cx + w * Math.sin(a), cy - w * Math.cos(a), z0], [mx, my, z0 + L * 0.7], [tx, ty, z0 + L * 0.45]], I: [0, 1, 2, 1, 3, 2] }); } }
-      [[10.6, 25.2, 0.42], [12.9, 23.9, 0.36], [13.7, 25.25, 0.5], [16.2, 23.95, 0.38], [16.9, 25.3, 0.44], [19.5, 25.35, 0.36], [21.0, 25.4, 0.32], [22.9, 25.38, 0.4]].forEach(([x, y, r]) => {
+      [[10.6, 25.2, 0.42], [12.9, 23.9, 0.36], [13.7, 25.25, 0.5], [16.3, 24.35, 0.38], [16.9, 25.3, 0.44], [19.5, 25.35, 0.36], [21.0, 25.4, 0.32], [22.9, 25.38, 0.4], [10.45, 23.4, 0.46], [11.95, 22.95, 0.34]].forEach( /* v21: one off the walk, two where the garden turns */([x, y, r]) => {
         if (inside(VIEW_MOSS, x, y)) sh.push({ P: U0.V.map((v) => [x + v[0] * r, y + v[1] * r * 0.85, RL.deck - 0.02 + (v[2] + 0.55) * r * 0.62]), I: U0.I.slice() }); });
       const gm = merged(gl, MAT.grassJ); gm.name = 'pool2_hakone_grass'; gm.material.side = THREE.DoubleSide; g.add(gm);
       const smm = merged(sh, MAT.shrub); smm.name = 'pool2_cloud_shrubs'; g.add(smm); }
@@ -7433,7 +7483,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
       const fs = prism([[11.5, 17.25], [11.8, 17.2], [11.84, 17.42], [11.52, 17.47]], tz - 0.02, tz + 0.05, MAT.stepper); fs.name = 'pool2_tsukubai_front_stone'; g.add(fs); }
     add(g);
   }
-  window.MK_POOL2 = { version: 19, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
+  window.MK_POOL2 = { version: 21, VIEW_MOSS, WG_IN, GARDEN_IN, LAWN_EDGE, LAWN: LAWN_EDGE.concat([[10.0, 20.5], [4.27, 20.5]]), ISLAND_RECT: ISLAND, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND: VIEW_MOSS, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
     padZ: window.MK_POOL2_PADZ, LANTERNS, UPLIGHTS, PAVERS, RINGS, STEP, DRIP, OVERHANG_Y, plants, moved: old.length, keptPost: !!keptPost, wall: !!wallGroup };
   const V = ctx.DEFAULT_VIEWS;
   let POOL_ANGLES = null;

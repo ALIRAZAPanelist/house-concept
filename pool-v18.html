@@ -6750,8 +6750,8 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   const LAWN_POOL = [[10.11, 17.16], [RIM_OUT[3][0], 17.16], RIM_OUT[3], RIM_OUT[0], [LAWN_X1, +rimN(LAWN_X1).toFixed(4)], [LAWN_X1, 25.71], [9.45, 25.71], [9.47, 20.58], [10.11, 20.58]];
   // v23 (the owner's second reference, 'get some inspiration from this too'): a SUNKEN LOUNGE in the platform beside the water, 450 mm down, an L of
   // built-in seating with its back to the pool so the water is at your shoulder, a thick grey stone rim; outer line of its stone rim [x0, y0, x1, y1]
-  const PIT = { x0: 19.6, y0: 22.95, x1: 22.55, y1: 25.5, rim: 0.25, drop: 0.45 };
-  const PIT_O = [[PIT.x0, PIT.y0], [PIT.x1, PIT.y0], [PIT.x1, PIT.y1], [PIT.x0, PIT.y1]];
+  const PIT = null;   // v24 (the owner: 'I don't like the sunken' ): no sunken lounge   // was { x0: 19.6, y0: 22.95, x1: 22.55, y1: 25.5, rim: 0.25, drop: 0.45 }
+  const PIT_O = PIT ? [[PIT.x0, PIT.y0], [PIT.x1, PIT.y0], [PIT.x1, PIT.y1], [PIT.x0, PIT.y1]] : null;
   const POOL_HOLE = [[10.11, 17.16], [RIM_OUT[3][0], 17.16], RIM_OUT[3], RIM_OUT[2], RIM_OUT[1], [LAWN_X1, +rimN(LAWN_X1).toFixed(4)], [LAWN_X1, 25.71], [9.45, 25.71], [9.47, 20.58], [10.11, 20.58]];   // the lawn + the pool: the deck's one hole
   {
     const A = RIM(-RL.edgeLip), B = RIM(RL.edgeW - RL.edgeLip), T = RL.deck, H = RL.edgeT, r = H / 2, P = [], I = [], uv = [];
@@ -6792,7 +6792,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   {
     const g = new THREE.Group(); g.name = 'pool2_deck';
     // DecoDeck Smoked Ash on low battens over the old band, and on a black galvanised steel frame over the slope (the existing posts)
-    g.add(slabHoles(POOLDECK, TROPICAL ? [POOL_HOLE, PIT_O] : [RIM_OUT, VIEW_MOSS], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_deck_boards'));   // v22: lawn + pool   // v19: + the view-side moss garden   // v15: all round the pool, the hole 5 mm off the rim board
+    g.add(slabHoles(POOLDECK, TROPICAL ? [POOL_HOLE].concat(PIT_O ? [PIT_O] : []) : [RIM_OUT, VIEW_MOSS], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_deck_boards'));   // v22: lawn + pool   // v19: + the view-side moss garden   // v15: all round the pool, the hole 5 mm off the rim board
     g.add(slabHoles(EDECK, [GARDEN], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_east_deck_boards'));   // v16: one garden opening   // east deck + wedge, with the pebble-tray and (v15) moss-tray openings
     // black steel edge beam (200 PFC) round the outer edge over the drop, and bearers every ~1.8 m under the boards beyond the slab
     const OUT = [[28.64, 16.46], [23.71, 25.8], [9.32, 25.82], [9.35, 20.5]];
@@ -7589,7 +7589,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     put(leaves, mStrel, 'pool2_strelitzia_leaves'); put(stems, mStem, 'pool2_strelitzia_stems'); put(cord, mCord, 'pool2_cordyline_leaves'); put(cordT, mCordTrunk, 'pool2_cordyline_trunks');
     put(grass, mGrass, 'pool2_lomandra'); put(xan, mXan, 'pool2_xanadu'); put(frL, mFrLeaf, 'pool2_frangipani_leaves'); put(frF, mFrFl, 'pool2_frangipani_flowers'); put(frB, mFrBark, 'pool2_frangipani_bark'); put(alo, mAlo, 'pool2_alocasia_leaves'); put(aloS, mAloStem, 'pool2_alocasia_stems');
     // ---- two pale slatted timber sun loungers side by side on the platform, backs to the pool, looking at the view; a low timber stool between
-    TROP.loungers = [[23.05, 23.8], [23.78, 23.8]];   // v23: beside the sunken lounge, backs to the pool
+    TROP.loungers = [[20.35, 24.15], [21.6, 24.15]];   // v24: back on the platform, side by side, backs to the pool, looking at the view
     TROP.loungers.forEach(([cx, cy]) => { const z = RL.deck, L = 1.95, Wd = 0.66, y0 = cy - L / 2, y1 = cy + L / 2, x0 = cx - Wd / 2, x1 = cx + Wd / 2, hb = 0.3, back = 0.68, an = 40 * Math.PI / 180;
       for (const [lx, ly] of [[x0 + 0.03, y0 + 0.08], [x1 - 0.08, y0 + 0.08], [x0 + 0.03, y1 - 0.13], [x1 - 0.08, y1 - 0.13]]) g.add(box(lx, lx + 0.05, ly, ly + 0.05, z, z + hb - 0.04, mTeak));   // legs
       for (const sx of [x0, x1 - 0.045]) g.add(box(sx, sx + 0.045, y0, y1, z + hb - 0.09, z + hb - 0.02, mTeak));                                                         // side rails
@@ -7610,7 +7610,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     // ---- v23: the sunken lounge (second reference): floor of the same boards 450 mm down, rendered walls, a thick grey stone rim flush with the deck,
     // an L of built-in seating on a timber plinth (back along the pool side, return along the lawn side) with linen cushions, two steps down at the
     // open corner, a low timber table with a dark clay pot, a grey rug
-    { const { x0, y0, x1, y1, rim, drop } = PIT, zf = RL.deck - drop, ix0 = x0 + rim, iy0 = y0 + rim, ix1 = x1 - rim, iy1 = y1 - rim, nm = (o, n) => { o.name = n; g.add(o); return o; };
+    if (PIT) { const { x0, y0, x1, y1, rim, drop } = PIT, zf = RL.deck - drop, ix0 = x0 + rim, iy0 = y0 + rim, ix1 = x1 - rim, iy1 = y1 - rim, nm = (o, n) => { o.name = n; g.add(o); return o; };
       nm(box(ix0, ix1, iy0, iy1, zf - 0.04, zf, MAT.deck), 'pool2_pit_floor');
       for (const [a, b, c, d] of [[x0, x1, y0, iy0], [x0, x1, iy1, y1], [x0, ix0, iy0, iy1], [ix1, x1, iy0, iy1]]) { nm(box(a, b, c, d, RL.deck - 0.06, RL.deck, mPitStone), 'pool2_pit_coping'); nm(box(a, b, c, d, zf, RL.deck - 0.06, mPitWall), 'pool2_pit_wall'); }
       const sd = 0.82, ph = 0.28;   // seat depth, plinth height
@@ -7640,7 +7640,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
       TROP.kitchen = [kx0, ky0, kx1, ky1]; }
     add(g);
   }
-  window.MK_POOL2 = { version: TROPICAL ? 22 : 21, TROPICAL, TROP, LAWN_POOL: TROPICAL ? LAWN_POOL : null, PIT_O: TROPICAL ? PIT_O : null, VIEW_MOSS, WG_IN, GARDEN_IN, LAWN_EDGE, LAWN: LAWN_EDGE.concat([[10.0, 20.5], [4.27, 20.5]]), ISLAND_RECT: ISLAND, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND: TROPICAL ? LAWN_POOL : VIEW_MOSS, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
+  window.MK_POOL2 = { version: TROPICAL ? 24 : 21, TROPICAL, TROP, LAWN_POOL: TROPICAL ? LAWN_POOL : null, PIT_O: TROPICAL ? PIT_O : null, VIEW_MOSS, WG_IN, GARDEN_IN, LAWN_EDGE, LAWN: LAWN_EDGE.concat([[10.0, 20.5], [4.27, 20.5]]), ISLAND_RECT: ISLAND, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND: TROPICAL ? LAWN_POOL : VIEW_MOSS, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
     padZ: window.MK_POOL2_PADZ, LANTERNS, UPLIGHTS, PAVERS, RINGS, STEP, DRIP, OVERHANG_Y, plants, moved: old.length, keptPost: !!keptPost, wall: !!wallGroup };
   const V = ctx.DEFAULT_VIEWS;
   let POOL_ANGLES = null;

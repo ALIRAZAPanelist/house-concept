@@ -6435,7 +6435,10 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   const DECK_TABLE = [21.45, 23.95, 0.45, 0.45];
   // v13 (p02 details): the tray with a teapot on the boards by the water, two round white floor poufs [x, y, r]
   const TRAY = [19.6, 23.15, 0.45, 0.22];
-  const POUFS = [[18.55, 24.15, 0.25], [19.15, 24.62, 0.25]];
+  const POUFS = [];   // v19 (29 Nov, the owner: 'the pool area still not giving me japanese vibes'): the white poufs are gone
+  // v19 (the owner, on the view-side deck: 'i want this bit grass as well.. like grass or moss. japanese'): the deck between the timber walk at
+  // the water and the view glass becomes a moss garden (a lined, irrigated tray in the deck frame, like the pebble tray), stepping stones through it
+  const VIEW_MOSS = [[9.45, 23.3], [23.6, 23.3], [23.62, 25.69], [9.45, 25.71]];
   // v13: p02's wide stepped slate platform, nested L terraces from the step-out corner [polygon, top RL]; the step-out floor is the top
   const P02_STEPS = [
     // v14: the step-out is closed off, so the platform starts at the straight house edge (Y 17.85); re-levelled 105.78 / .50 / .22 / 104.94
@@ -6570,9 +6573,12 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     spill: tBlue ? M('bluestone', 0xffffff, { map: tBlue, roughness: 0.62 }) : M('bluestone', '#3f4448', { roughness: 0.62 }),
     deck: tDeck ? M('decodeck', 0xffffff, { map: tDeck, roughness: 0.6 }) : M('decodeck', '#433022', { roughness: 0.55 }),
     stepper: tGranite ? M('stepping_stone', '#f6f4f0', { map: tGranite, roughness: 0.9 }) : M('stepping_stone', '#cfccc5', { roughness: 0.9 }),
-    cushion: M('cushion', '#efede8', { roughness: 0.9 }),
+    cushion: M('cushion', '#e1d8c6', { roughness: 0.92 }),   // v19: natural linen, not stark white
+    mossJ: M('moss_carpet', '#4e6d2b', { roughness: 1 }),
+    maple: M('maple_leaf', '#a5321f', { roughness: 0.8, side: THREE.DoubleSide }),
+    mapleBark: M('maple_bark', '#5b5249', { roughness: 0.9 }),
     screen: M('screen_charcoal', '#33363a', { roughness: 0.8 }),                         // v7: pump screen reclad, charcoal fibre-cement slats
-    lounger: M('lounger_acacia', '#8b5a38', { roughness: 0.55, side: THREE.DoubleSide }),                       // v11: solid acacia frames (p02)
+    lounger: M('lounger_acacia', '#c4a77d', { roughness: 0.6, side: THREE.DoubleSide }),                       // v19: pale hinoki, oiled (Japanese), was dark acacia                       // v11: solid acacia frames (p02)
     strip: M('decodeck_strip', '#5e4632', { roughness: 0.6 }),
     deckEdge: M('decodeck_edge', '#7f7062', { roughness: 0.6 }),                         // v8: the bullnose edge board at the water, same Smoked Ash
     nosing: M('nosing', '#151617', { roughness: 0.4, metalness: 0.6 }),
@@ -6725,7 +6731,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   {
     const g = new THREE.Group(); g.name = 'pool2_deck';
     // DecoDeck Smoked Ash on low battens over the old band, and on a black galvanised steel frame over the slope (the existing posts)
-    g.add(slabHoles(POOLDECK, [RIM_OUT], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_deck_boards'));   // v15: all round the pool, the hole 5 mm off the rim board
+    g.add(slabHoles(POOLDECK, [RIM_OUT, VIEW_MOSS], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_deck_boards'));   // v19: + the view-side moss garden   // v15: all round the pool, the hole 5 mm off the rim board
     g.add(slabHoles(EDECK, [GARDEN], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_east_deck_boards'));   // v16: one garden opening   // east deck + wedge, with the pebble-tray and (v15) moss-tray openings
     // black steel edge beam (200 PFC) round the outer edge over the drop, and bearers every ~1.8 m under the boards beyond the slab
     const OUT = [[28.64, 16.46], [23.71, 25.8], [9.32, 25.82], [9.35, 20.5]];
@@ -6791,7 +6797,10 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   // ---------------------------------------------------------------- 5a. v11 (p02): the pair of loungers on the timber at the water, side table and tray
   {
     const g = new THREE.Group(); g.name = 'pool2_deck_loungers';
-    DECK_LOUNGERS.forEach((l) => lounger(g, l[0], l[1], l[2], 1.95, 0.7, RL.deck));
+    // v19: each lounger stands on its own low hinoki platform in the moss (2.15 x 0.9 m, 90 mm)
+    DECK_LOUNGERS.forEach((l) => { const [cx, cy, an] = l, ux = Math.cos(an), uy = Math.sin(an), vx = -uy, vy = ux, at = (a, t) => [cx + a * ux + t * vx, cy + a * uy + t * vy];
+      const pf = prism([at(-1.075, -0.45), at(1.075, -0.45), at(1.075, 0.45), at(-1.075, 0.45)], RL.deck - 0.02, RL.deck + 0.09, MAT.deck); pf.name = 'pool2_lounger_platform'; g.add(pf);
+      lounger(g, cx, cy, an, 1.95, 0.7, RL.deck + 0.09); });
     const [x, y, a, b] = DECK_TABLE, z = RL.deck;
     g.add(box(x - a / 2, x + a / 2, y - b / 2, y + b / 2, z + 0.32, z + 0.36, MAT.lounger));
     for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = x + dx * (a / 2 - 0.05), ly = y + dy * (b / 2 - 0.05); g.add(box(lx - 0.025, lx + 0.025, ly - 0.025, ly + 0.025, z, z + 0.32, MAT.lounger)); }
@@ -7100,11 +7109,13 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     const g = new THREE.Group(); g.name = 'pool2_lights';
     // v16b: real product, Havit 'Divad' black square LED bollard (about 120 mm square, 600 mm tall, opal light, 3000 K); a true 240 mm
     // Japanese box lantern (p01 / p03) would be custom-made (about $500-700 each)
-    LANTERNS.forEach((p, k) => { const [x, y, on] = p, z = on === 'mound' ? moundZ(x, y) : on === 'bed' ? RL.bed : on === 'deck' ? RL.deck : RL.court, h = 0.06;
-      g.add(box(x - h, x + h, y - h, y + h, z - 0.03, z + 0.05, MAT.lanternBody));
-      const glow = box(x - h + 0.012, x + h - 0.012, y - h + 0.012, y + h - 0.012, z + 0.05, z + 0.54, MAT.lanternGlow); glow.name = 'pool2_lantern_glow_' + (k + 1); glow.castShadow = false; g.add(glow);
-      for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.add(box(x + dx * h - 0.008, x + dx * h + 0.008, y + dy * h - 0.008, y + dy * h + 0.008, z + 0.05, z + 0.54, MAT.lanternBody));
-      g.add(box(x - h - 0.005, x + h + 0.005, y - h - 0.005, y + h + 0.005, z + 0.54, z + 0.6, MAT.lanternBody)); });
+    // v19: granite stone lanterns (tōrō, about 0.95 m: base, post, platform, fire box with a warm light, wide roof, finial), not LED bollards
+    LANTERNS.forEach((p, k) => { const [x, y, on] = p, z = on === 'mound' ? moundZ(x, y) : on === 'bed' ? RL.bed : on === 'deck' ? RL.deck : RL.court, S = MAT.stepper;
+      const sq = (h, z0, z1, m) => g.add(box(x - h, x + h, y - h, y + h, z0, z1, m));
+      sq(0.17, z - 0.02, z + 0.08, S); sq(0.07, z + 0.08, z + 0.42, S); sq(0.15, z + 0.42, z + 0.47, S);
+      const glow = box(x - 0.08, x + 0.08, y - 0.08, y + 0.08, z + 0.49, z + 0.65, MAT.lanternGlow); glow.name = 'pool2_lantern_glow_' + (k + 1); glow.castShadow = false; g.add(glow);
+      for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.add(box(x + dx * 0.1 - 0.02, x + dx * 0.1 + 0.02, y + dy * 0.1 - 0.02, y + dy * 0.1 + 0.02, z + 0.47, z + 0.67, S));
+      sq(0.26, z + 0.67, z + 0.71, S); sq(0.19, z + 0.71, z + 0.76, S); sq(0.1, z + 0.76, z + 0.8, S); sq(0.04, z + 0.8, z + 0.88, S); });
     UPLIGHTS.forEach((u, k) => { const [x, y] = u, z = inside(SOIL, x, y) ? moundZ(x, y) : RL.porc + 0.006;
       g.add(box(x - 0.03, x + 0.03, y - 0.03, y + 0.03, z, z + 0.09, MAT.uplight));
       const lens = box(x - 0.024, x + 0.024, y - 0.024, y + 0.024, z + 0.09, z + 0.095, MAT.upLens); lens.name = 'pool2_uplight_' + (k + 1); lens.castShadow = false; g.add(lens); });
@@ -7343,7 +7354,40 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   Object.defineProperty(NEW, 'visible', { configurable: true, enumerable: true, get: () => !G.exOnly.visible, set: () => {} });
   Object.defineProperty(OLD, 'visible', { configurable: true, enumerable: true, get: () => !!G.exOnly.visible, set: () => {} });
   G.pool_v3 = NEW; G.pool_v2 = NEW; G.pool_old = OLD;
-  window.MK_POOL2 = { version: 17, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
+  // ---------------------------------------------------------------- v19 Japanese pass: view-side moss garden, stepping stones, maples, tsukubai
+  {
+    const g = new THREE.Group(); g.name = 'pool2_japanese';
+    const mz = prism(VIEW_MOSS, RL.deck - 0.09, RL.deck - 0.006, MAT.mossJ); mz.name = 'pool2_moss_view'; g.add(mz);
+    for (let i = 0; i < VIEW_MOSS.length; i++) g.add(seg(VIEW_MOSS[i], VIEW_MOSS[(i + 1) % VIEW_MOSS.length], 0.006, RL.deck - 0.06, RL.deck + 0.004, MAT.black));
+    { const U0 = ico(2), parts = []; for (let k = 0; k < 16; k++) { const x = 9.9 + R() * 13.4, y = (k % 2 ? 23.45 + R() * 0.45 : 25.0 + R() * 0.55), r = 0.25 + R() * 0.3, h = 0.03 + R() * 0.04;   // v19: kept off the stepping-stone line (Y 24.2-24.8)
+        parts.push({ P: U0.V.map((v) => [x + v[0] * r, y + v[1] * r * (0.7 + R() * 0.3), RL.deck - 0.03 + Math.max(0, v[2]) * h]), I: U0.I.slice() }); }
+      const mm = merged(parts, MAT.mossJ); mm.name = 'pool2_moss_view_mounds'; g.add(mm); }
+    // tobi-ishi: irregular flat granite stepping stones along the moss, about one stride apart
+    { const parts = []; let x = 10.05; while (x < 19.0) { const y = 24.45 + (R() - 0.5) * 0.28, r = 0.22 + R() * 0.08, n = 9, P = [], ro = R() * 6.28;
+        for (let i = 0; i < n; i++) { const a = ro + i * 2 * Math.PI / n, rr = r * (0.82 + R() * 0.3); P.push([x + rr * Math.cos(a), y + rr * Math.sin(a) * 0.86]); }
+        const m = prism(P, RL.deck - 0.03, RL.deck + 0.025, MAT.stepper); m.name = 'pool2_tobi_ishi'; g.add(m); x += 0.6 + R() * 0.1; } }
+    // Japanese maples (Acer palmatum, red): one in the lawn court, one at the west end of the moss garden
+    const maple = (bx, by, bz, H) => { const cu = [], lf = [];
+      const tube = (p, q, r0, r1) => { const n = 7, P = [], I = []; for (let k = 0; k < n; k++) { const t = Math.PI * 2 * k / n; P.push([p[0] + r0 * Math.cos(t), p[1] + r0 * Math.sin(t), p[2]], [q[0] + r1 * Math.cos(t), q[1] + r1 * Math.sin(t), q[2]]); }
+        for (let k = 0; k < n; k++) { const a = 2 * k, b = 2 * ((k + 1) % n); I.push(a, b, b + 1, a, b + 1, a + 1); } cu.push({ P, I }); };
+      const top = [bx + 0.15, by - 0.05, bz + H * 0.38]; tube([bx, by, bz - 0.05], top, 0.07, 0.05);
+      const clumps = []; for (let k = 0; k < 5; k++) { const a = k * 1.3 + R(), d = 0.35 + R() * 0.45, c = [top[0] + d * Math.cos(a), top[1] + d * Math.sin(a), bz + H * (0.62 + R() * 0.3)];
+        tube(top, c, 0.04, 0.018); clumps.push([c, 0.55 + R() * 0.35]); }
+      for (const [c, r] of clumps) for (let i = 0; i < 520; i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * r, x = c[0] + d * Math.cos(a), y = c[1] + d * Math.sin(a), z = c[2] + (R() - 0.35) * r * 0.45 * (1 - d / r), s = 0.045 + R() * 0.02, la = R() * Math.PI * 2;
+        const P = [[x, y, z]]; for (let q = 0; q < 5; q++) { const aa = la + q * 2 * Math.PI / 5; P.push([x + s * Math.cos(aa), y + s * Math.sin(aa), z + (q % 2 ? 0.006 : -0.004)]); }
+        lf.push({ P, I: [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 1] }); }
+      const tm = merged(cu, MAT.mapleBark); tm.name = 'pool2_maple_trunk'; g.add(tm); const lm = merged(lf, MAT.maple); lm.name = 'pool2_maple_leaves'; g.add(lm); };
+    maple(6.9, 19.6, RL.court, 2.6); maple(10.25, 24.55, RL.deck - 0.03, 2.3);
+    // tsukubai: a round granite water basin with a bamboo spout (kakei), a flat front stone, black pebbles round it (in the end garden)
+    { const tx = 11.95, ty = 17.6, tz = moundZ(tx, ty), pts = [], inner = []; for (let i = 0; i < 28; i++) { const a = i * Math.PI / 14; pts.push([tx + 0.3 * Math.cos(a), ty + 0.3 * Math.sin(a)]); inner.push([tx + 0.19 * Math.cos(a), ty + 0.19 * Math.sin(a)]); }
+      const bs = prism(pts, tz - 0.05, tz + 0.34, MAT.stepper); bs.name = 'pool2_tsukubai'; g.add(bs);
+      const wt = prism(inner, tz + 0.2, tz + 0.345, MAT.water); wt.name = 'pool2_tsukubai_water'; g.add(wt);
+      g.add(box(12.33, 12.4, 17.42, 17.49, tz - 0.05, tz + 0.62, MAT.bambooCulm));
+      g.add(seg([12.37, 17.455], [12.02, 17.58], 0.03, tz + 0.5, tz + 0.53, MAT.bambooCulm));
+      const fs = prism([[11.5, 17.25], [11.8, 17.2], [11.84, 17.42], [11.52, 17.47]], tz - 0.02, tz + 0.05, MAT.stepper); fs.name = 'pool2_tsukubai_front_stone'; g.add(fs); }
+    add(g);
+  }
+  window.MK_POOL2 = { version: 19, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
     padZ: window.MK_POOL2_PADZ, LANTERNS, UPLIGHTS, PAVERS, RINGS, STEP, DRIP, OVERHANG_Y, plants, moved: old.length, keptPost: !!keptPost, wall: !!wallGroup };
   const V = ctx.DEFAULT_VIEWS;
   let POOL_ANGLES = null;

@@ -6748,6 +6748,10 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   // keeps the house side, the gym end and a lounging platform (X 19.45 to the east glass) and meets the lawn in straight lines square to the pool
   const LAWN_X1 = 19.45, rimN = (x) => RIM_OUT[0][1] + (RIM_OUT[1][1] - RIM_OUT[0][1]) * (x - RIM_OUT[0][0]) / (RIM_OUT[1][0] - RIM_OUT[0][0]);
   const LAWN_POOL = [[10.11, 17.16], [RIM_OUT[3][0], 17.16], RIM_OUT[3], RIM_OUT[0], [LAWN_X1, +rimN(LAWN_X1).toFixed(4)], [LAWN_X1, 25.71], [9.45, 25.71], [9.47, 20.58], [10.11, 20.58]];
+  // v23 (the owner's second reference, 'get some inspiration from this too'): a SUNKEN LOUNGE in the platform beside the water, 450 mm down, an L of
+  // built-in seating with its back to the pool so the water is at your shoulder, a thick grey stone rim; outer line of its stone rim [x0, y0, x1, y1]
+  const PIT = { x0: 19.6, y0: 22.95, x1: 22.55, y1: 25.5, rim: 0.25, drop: 0.45 };
+  const PIT_O = [[PIT.x0, PIT.y0], [PIT.x1, PIT.y0], [PIT.x1, PIT.y1], [PIT.x0, PIT.y1]];
   const POOL_HOLE = [[10.11, 17.16], [RIM_OUT[3][0], 17.16], RIM_OUT[3], RIM_OUT[2], RIM_OUT[1], [LAWN_X1, +rimN(LAWN_X1).toFixed(4)], [LAWN_X1, 25.71], [9.45, 25.71], [9.47, 20.58], [10.11, 20.58]];   // the lawn + the pool: the deck's one hole
   {
     const A = RIM(-RL.edgeLip), B = RIM(RL.edgeW - RL.edgeLip), T = RL.deck, H = RL.edgeT, r = H / 2, P = [], I = [], uv = [];
@@ -6788,7 +6792,7 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
   {
     const g = new THREE.Group(); g.name = 'pool2_deck';
     // DecoDeck Smoked Ash on low battens over the old band, and on a black galvanised steel frame over the slope (the existing posts)
-    g.add(slabHoles(POOLDECK, TROPICAL ? [POOL_HOLE] : [RIM_OUT, VIEW_MOSS], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_deck_boards'));   // v22: lawn + pool   // v19: + the view-side moss garden   // v15: all round the pool, the hole 5 mm off the rim board
+    g.add(slabHoles(POOLDECK, TROPICAL ? [POOL_HOLE, PIT_O] : [RIM_OUT, VIEW_MOSS], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_deck_boards'));   // v22: lawn + pool   // v19: + the view-side moss garden   // v15: all round the pool, the hole 5 mm off the rim board
     g.add(slabHoles(EDECK, [GARDEN], RL.deck - 0.045, RL.deck, MAT.deck, 'pool2_east_deck_boards'));   // v16: one garden opening   // east deck + wedge, with the pebble-tray and (v15) moss-tray openings
     // black steel edge beam (200 PFC) round the outer edge over the drop, and bearers every ~1.8 m under the boards beyond the slab
     const OUT = [[28.64, 16.46], [23.71, 25.8], [9.32, 25.82], [9.35, 20.5]];
@@ -7504,14 +7508,15 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     const dead = []; NEW.traverse((o) => { if (o.name && /^pool2_(lily_|podocarpus|pebbles_court|pebbles_garden|stepping_stone_v17|moss_mounds_v17|boulder_)/.test(o.name)) dead.push(o); });
     dead.forEach((o) => o.parent && o.parent.remove(o));
     // ---- materials
-    const tSuka = canvasTex('sukabumi_green', 512, 512, [0.6, 0.6], (gg, w, h) => { const r = prng(2222), n = 6, c = w / n;   // 100 mm green volcanic-stone tiles, 2 mm joints
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const t = r(), base = [86 + t * 26, 132 + t * 22, 118 + t * 18];
+    const tSuka = canvasTex('sukabumi_green_300', 512, 512, [0.9, 0.9], (gg, w, h) => { const r = prng(2222), n = 3, c = w / n;   // v23: 300 mm green volcanic stones, each its own tone, mottled, 3 mm joints
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const t = r(), base = [72 + t * 40, 118 + t * 34, 104 + t * 30];
         gg.fillStyle = 'rgb(' + base.map((v) => Math.round(v)).join(',') + ')'; gg.fillRect(i * c, j * c, c, c);
-        for (let k = 0; k < 260; k++) { const d = (r() - 0.5) * 34; gg.fillStyle = 'rgba(' + Math.round(base[0] + d) + ',' + Math.round(base[1] + d) + ',' + Math.round(base[2] + d) + ',0.5)'; gg.fillRect(i * c + r() * c, j * c + r() * c, 1 + r() * 3, 1 + r() * 3); } }
-      gg.fillStyle = '#c9cdbf'; for (let i = 0; i <= n; i++) { gg.fillRect(i * c - 1, 0, 2, h); gg.fillRect(0, i * c - 1, w, 2); } });
+        for (let k = 0; k < 900; k++) { const d = (r() - 0.5) * 40, rr2 = 1 + r() * 5; gg.fillStyle = 'rgba(' + Math.round(base[0] + d) + ',' + Math.round(base[1] + d) + ',' + Math.round(base[2] + d * 0.8) + ',0.45)'; gg.beginPath(); gg.arc(i * c + r() * c, j * c + r() * c, rr2, 0, 6.283); gg.fill(); }
+        for (let k = 0; k < 120; k++) { gg.fillStyle = 'rgba(40,60,52,0.35)'; gg.fillRect(i * c + r() * c, j * c + r() * c, 1.5, 1.5); } }   // the stone's dark pores
+      gg.fillStyle = '#a9b0a2'; for (let i = 0; i <= n; i++) { gg.fillRect(i * c - 1.5, 0, 3, h); gg.fillRect(0, i * c - 1.5, w, 3); } });
     if (tSuka) { MAT.shell.map = tSuka; MAT.shell.color.set(0xffffff); } else MAT.shell.color.set('#6f9a8a'); MAT.shell.roughness = 0.75; MAT.shell.needsUpdate = true;
-    MAT.water.color.set('#2c6d66'); MAT.water.opacity = 0.5; MAT.water.metalness = 0.2; MAT.water.needsUpdate = true;   // clear water over green stone: the reference's teal
-    const mCope = M('coping_pale_stone', '#d4cfc4', { roughness: 0.8 });                          // pale honed stone coping, flush with lawn and deck
+    MAT.water.color.set('#1d5a50'); MAT.water.opacity = 0.62; MAT.water.metalness = 0.2; MAT.water.needsUpdate = true;   // clear water over green stone: the reference's teal
+    const mCope = M('coping_andesite_grey', '#8b8a84', { roughness: 0.9 });                       // v23: grey lava-stone (andesite) coping, the same stone as the lounge's rim (the close-up reference)
     { const eb = NEW.getObjectByName('pool2_deck_edge_board'); if (eb) eb.material = mCope; }
     const mMulch = M('bed_mulch', '#2e2620', { roughness: 1 });
     const mStrel = M('strelitzia_leaf', '#3e6a43', { roughness: 0.7, side: THREE.DoubleSide }), mStem = M('strelitzia_stem', '#66774a', { roughness: 0.8 });
@@ -7519,11 +7524,15 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     const mGrass = M('lomandra', '#5c7d36', { roughness: 0.8, side: THREE.DoubleSide }), mXan = M('xanadu_leaf', '#2f5a2b', { roughness: 0.75, side: THREE.DoubleSide });
     const mFrLeaf = M('frangipani_leaf', '#3f6c30', { roughness: 0.7, side: THREE.DoubleSide }), mFrFl = M('frangipani_flower', '#f7f1dd', { roughness: 0.6, side: THREE.DoubleSide }), mFrBark = M('frangipani_bark', '#8e8b82', { roughness: 0.85 });
     const mTeak = M('lounger_teak_pale', '#cfbf9f', { roughness: 0.75 }), mUrn = M('terracotta_urn', '#9b5f3d', { roughness: 0.95 });
+    const mAlo = M('alocasia_leaf', '#3d6e34', { roughness: 0.65, side: THREE.DoubleSide }), mAloStem = M('alocasia_stem', '#7c8a52', { roughness: 0.8 });
+    const mPitStone = mCope, mPitWall = M('pit_wall_render', '#7d7b75', { roughness: 0.95 });
+    const mLinen = M('lounge_linen', '#d9d1c2', { roughness: 0.95 }), mClay = M('clay_pot_dark', '#3b3734', { roughness: 0.85 });
+    const mKConc = M('kitchen_concrete', '#9c9a93', { roughness: 0.9 }), mKTimber = M('kitchen_timber', '#8b5c37', { roughness: 0.7 }), mBBQ = M('bbq_black_steel', '#1b1c1e', { roughness: 0.4, metalness: 0.6 });
     // ---- ground: the lawn to the coping; the planting bed's mulch
     { const l = prism(LAWN_POOL, RL.deck - 0.09, RL.deck - 0.004, MAT.lawn); l.name = 'pool2_lawn_pool'; g.add(l); }
     { const b = prism(GARDEN, RL.deck - 0.09, RL.deck - 0.015, mMulch); b.name = 'pool2_bed_mulch'; g.add(b); }
     // ---- plants (positions exported in MK_POOL2.TROP for the render)
-    const leaves = [], stems = [], cord = [], cordT = [], grass = [], xan = [], frL = [], frF = [], frB = [];
+    const leaves = [], stems = [], cord = [], cordT = [], grass = [], xan = [], frL = [], frF = [], frB = [], alo = [], aloS = [];
     const tube = (list, p, q, r0, r1, n) => { n = n || 6; const P = [], I = []; const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(...d) || 1, u = d.map((v) => v / L), ax = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
       const e1 = [u[1] * ax[2] - u[2] * ax[1], u[2] * ax[0] - u[0] * ax[2], u[0] * ax[1] - u[1] * ax[0]], l1 = Math.hypot(...e1), E1 = e1.map((v) => v / l1), E2 = [u[1] * E1[2] - u[2] * E1[1], u[2] * E1[0] - u[0] * E1[2], u[0] * E1[1] - u[1] * E1[0]];
       for (const [o, r] of [[p, r0], [q, r1]]) for (let k = 0; k < n; k++) { const t = Math.PI * 2 * k / n, c = Math.cos(t), sn = Math.sin(t); P.push([o[0] + r * (c * E1[0] + sn * E2[0]), o[1] + r * (c * E1[1] + sn * E2[1]), o[2] + r * (c * E1[2] + sn * E2[2])]); }
@@ -7555,6 +7564,9 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
           for (let q = 0; q < 5; q++) { const aa = rot + q * Math.PI * 2 / 5; P.push([fx + 0.035 * Math.cos(aa - 0.3), fy + 0.035 * Math.sin(aa - 0.3), fz + 0.004], [fx + 0.045 * Math.cos(aa + 0.1), fy + 0.045 * Math.sin(aa + 0.1), fz + 0.012]); I.push(0, 1 + 2 * q, 2 + 2 * q); }
           frF.push({ P, I }); } }
       return tips; };
+    // Alocasia (elephant ears): tall stalks, each holding one huge arrow-shaped leaf tilted out and down (the second reference's foreground)
+    const alocasia = (x, y, H, z0) => { for (let k = 0; k < 7; k++) { const a = R() * Math.PI * 2, h = H * (0.5 + 0.35 * R()), top = [x + Math.cos(a) * 0.25 * h, y + Math.sin(a) * 0.25 * h, z0 + h];
+      tube(aloS, [x + (R() - 0.5) * 0.1, y + (R() - 0.5) * 0.1, z0], top, 0.03, 0.018, 5); blade(alo, top, a, 0.25 + R() * 0.35, H * (0.42 + 0.12 * R()), H * 0.34, 0.9, 8); } };
     const zb = RL.deck - 0.015;
     // the boundary bed, layered like the reference: tall paddles at the back on the boundary, cordylines in the middle, strappy grass and big-leaf
     // groundcover spilling over the front edge onto the timber
@@ -7565,16 +7577,19 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
     TROP.grass = []; for (let y = 18.15; y < 23.4; y += 0.36 + R() * 0.12) TROP.grass.push([24.8 + (R() - 0.5) * 0.08, y, 0.55]);
     for (let x = 24.9; x < 27.4; x += 0.38 + R() * 0.12) TROP.grass.push([x, 18.17 + (R() - 0.5) * 0.06, 0.5]);
     TROP.grass.forEach(([x, y, h]) => tuft(x, y, h, zb));
-    TROP.xanadu = [[25.2, 18.5, 0.6], [25.3, 19.4, 0.55], [25.25, 20.6, 0.6], [25.1, 22.1, 0.5], [26.0, 18.55, 0.5], [25.9, 19.35, 0.55]].filter(([x, y]) => inside(GARDEN, x, y));
-    TROP.xanadu.forEach(([x, y, r]) => xanadu(x, y, r, zb));
+    TROP.xanadu = [[25.2, 18.5, 0.6], [25.1, 22.1, 0.5], [26.0, 18.55, 0.5], [26.8, 18.4, 0.5], [24.95, 21.6, 0.45], [24.9, 22.7, 0.42], [27.3, 18.35, 0.45]].filter(([x, y]) => inside(GARDEN, x, y))
+      .concat([[5.6, 20.15, 0.55], [6.5, 20.2, 0.5], [7.4, 20.15, 0.55], [8.3, 20.2, 0.5]]);   // v23: massed low along the front of the bed and the back of the court
+    TROP.alocasia = [[25.35, 19.45, 1.5, zb], [25.3, 20.75, 1.4, zb], [9.2, 19.15, 1.3, RL.court]];   // v23: elephant ears in the bed's middle layer and in the court
+    TROP.alocasia.forEach(([x, y, H, z]) => alocasia(x, y, H, z));
+    TROP.xanadu.forEach(([x, y, r]) => xanadu(x, y, r, x > 20 ? zb : RL.court));
     // frangipani: one framing the view at the lawn's north-west corner (as the reference's big tree frames it), one in the court where the maple was
     TROP.frangipani = [[10.75, 24.35, 3.1, RL.deck - 0.004], [6.9, 19.6, 3.0, RL.court]];
     TROP.frangipaniTips = TROP.frangipani.map(([x, y, H, z]) => frangipani(x, y, H, z).map((t) => t.map((v) => +v.toFixed(3))));
     const put = (parts, m, nm) => { if (!parts.length) return; const ms = merged(parts, m); ms.name = nm; g.add(ms); };
     put(leaves, mStrel, 'pool2_strelitzia_leaves'); put(stems, mStem, 'pool2_strelitzia_stems'); put(cord, mCord, 'pool2_cordyline_leaves'); put(cordT, mCordTrunk, 'pool2_cordyline_trunks');
-    put(grass, mGrass, 'pool2_lomandra'); put(xan, mXan, 'pool2_xanadu'); put(frL, mFrLeaf, 'pool2_frangipani_leaves'); put(frF, mFrFl, 'pool2_frangipani_flowers'); put(frB, mFrBark, 'pool2_frangipani_bark');
+    put(grass, mGrass, 'pool2_lomandra'); put(xan, mXan, 'pool2_xanadu'); put(frL, mFrLeaf, 'pool2_frangipani_leaves'); put(frF, mFrFl, 'pool2_frangipani_flowers'); put(frB, mFrBark, 'pool2_frangipani_bark'); put(alo, mAlo, 'pool2_alocasia_leaves'); put(aloS, mAloStem, 'pool2_alocasia_stems');
     // ---- two pale slatted timber sun loungers side by side on the platform, backs to the pool, looking at the view; a low timber stool between
-    TROP.loungers = [[20.35, 24.15], [21.6, 24.15]];
+    TROP.loungers = [[23.05, 23.8], [23.78, 23.8]];   // v23: beside the sunken lounge, backs to the pool
     TROP.loungers.forEach(([cx, cy]) => { const z = RL.deck, L = 1.95, Wd = 0.66, y0 = cy - L / 2, y1 = cy + L / 2, x0 = cx - Wd / 2, x1 = cx + Wd / 2, hb = 0.3, back = 0.68, an = 40 * Math.PI / 180;
       for (const [lx, ly] of [[x0 + 0.03, y0 + 0.08], [x1 - 0.08, y0 + 0.08], [x0 + 0.03, y1 - 0.13], [x1 - 0.08, y1 - 0.13]]) g.add(box(lx, lx + 0.05, ly, ly + 0.05, z, z + hb - 0.04, mTeak));   // legs
       for (const sx of [x0, x1 - 0.045]) g.add(box(sx, sx + 0.045, y0, y1, z + hb - 0.09, z + hb - 0.02, mTeak));                                                         // side rails
@@ -7582,16 +7597,50 @@ window.MK_BUILDERS.push({ name: 'option_d', build(ctx, G) {
       for (let s = 0.02; s < back - 0.04; s += 0.075) { const ya = y0 + back - s, yb = ya - 0.055, za = z + hb + s * Math.tan(an) * 0.9, zbk = z + hb + (s + 0.055) * Math.tan(an) * 0.9;   // backrest slats, raised 40 deg at the pool end
         const P = [[x0 + 0.045, ya, za], [x1 - 0.045, ya, za], [x1 - 0.045, yb, zbk], [x0 + 0.045, yb, zbk], [x0 + 0.045, ya, za - 0.03], [x1 - 0.045, ya, za - 0.03], [x1 - 0.045, yb, zbk - 0.03], [x0 + 0.045, yb, zbk - 0.03]];
         g.add(meshM(P, [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0], mTeak, { flat: true })); } });
-    g.add(box(20.8, 21.15, 24.45, 24.8, RL.deck, RL.deck + 0.38, mTeak));   // the stool
+
     // ---- one big terracotta urn on the deck at the corner of the bed (the reference's pot): lathe profile [r, z]
-    TROP.urn = [23.75, 24.45];
+    TROP.urn = [25.05, 17.35];   // v23: on the deck inside the gate, at the corner of the bed (the arrival)
     { const prof = [[0.0, 0], [0.16, 0], [0.2, 0.04], [0.29, 0.2], [0.33, 0.38], [0.31, 0.56], [0.24, 0.7], [0.16, 0.78], [0.15, 0.83], [0.19, 0.87], [0.18, 0.9], [0.13, 0.9], [0.12, 0.84]];
       const [ux, uy] = TROP.urn, n = 28, P = [], I = []; for (const [r, h] of prof) for (let k = 0; k < n; k++) { const a = Math.PI * 2 * k / n; P.push([ux + r * Math.cos(a), uy + r * Math.sin(a), RL.deck + h]); }
       for (let j = 0; j < prof.length - 1; j++) for (let k = 0; k < n; k++) { const a = j * n + k, b = j * n + (k + 1) % n; I.push(a, b, b + n, a, b + n, a + n); }
       const u = meshM(P, I, mUrn); u.name = 'pool2_terracotta_urn'; g.add(u); }
+    { const bx = 25.6, by0 = 16.85, by1 = 17.95, z = RL.deck; TROP.bench = [bx, by0, by1];   // v23: a rustic weathered-timber bench beside it, as at the reference's deck corner
+      const top = box(bx - 0.18, bx + 0.18, by0, by1, z + 0.4, z + 0.46, mTeak); top.name = 'pool2_bench'; g.add(top);
+      for (const y of [by0 + 0.1, by1 - 0.16]) g.add(box(bx - 0.15, bx + 0.15, y, y + 0.06, z, z + 0.4, mTeak)); }
+    // ---- v23: the sunken lounge (second reference): floor of the same boards 450 mm down, rendered walls, a thick grey stone rim flush with the deck,
+    // an L of built-in seating on a timber plinth (back along the pool side, return along the lawn side) with linen cushions, two steps down at the
+    // open corner, a low timber table with a dark clay pot, a grey rug
+    { const { x0, y0, x1, y1, rim, drop } = PIT, zf = RL.deck - drop, ix0 = x0 + rim, iy0 = y0 + rim, ix1 = x1 - rim, iy1 = y1 - rim, nm = (o, n) => { o.name = n; g.add(o); return o; };
+      nm(box(ix0, ix1, iy0, iy1, zf - 0.04, zf, MAT.deck), 'pool2_pit_floor');
+      for (const [a, b, c, d] of [[x0, x1, y0, iy0], [x0, x1, iy1, y1], [x0, ix0, iy0, iy1], [ix1, x1, iy0, iy1]]) { nm(box(a, b, c, d, RL.deck - 0.06, RL.deck, mPitStone), 'pool2_pit_coping'); nm(box(a, b, c, d, zf, RL.deck - 0.06, mPitWall), 'pool2_pit_wall'); }
+      const sd = 0.82, ph = 0.28;   // seat depth, plinth height
+      nm(box(ix0, ix1, iy0, iy0 + sd, zf, zf + ph, MAT.deck), 'pool2_pit_plinth'); nm(box(ix0, ix0 + sd, iy0 + sd, iy1, zf, zf + ph, MAT.deck), 'pool2_pit_plinth');
+      const cush = []; const seat = (a0, a1, b0, b1, along) => { const n = Math.max(1, Math.round((along ? a1 - a0 : b1 - b0) / 0.8)); for (let k = 0; k < n; k++) {
+          const s0 = k / n, s1 = (k + 1) / n, ca = along ? [a0 + (a1 - a0) * s0 + 0.01, a0 + (a1 - a0) * s1 - 0.01] : [a0, a1], cb = along ? [b0, b1] : [b0 + (b1 - b0) * s0 + 0.01, b0 + (b1 - b0) * s1 - 0.01];
+          cush.push(box(ca[0], ca[1], cb[0], cb[1], zf + ph, zf + ph + 0.16, mLinen)); } };
+      seat(ix0 + sd, ix1, iy0 + 0.2, iy0 + sd, true); seat(ix0 + 0.2, ix0 + sd, iy0 + sd, iy1, false); seat(ix0 + 0.2, ix0 + sd, iy0 + 0.2, iy0 + sd, true);   // seats (corner included)
+      for (let x = ix0 + 0.25; x < ix1 - 0.3; x += 0.62) cush.push(box(x, x + 0.6, iy0, iy0 + 0.2, zf + ph + 0.1, zf + ph + 0.56, mLinen));   // back cushions against the pool-side wall
+      for (let y = iy0 + 0.25; y < iy1 - 0.3; y += 0.62) cush.push(box(ix0, ix0 + 0.2, y, y + 0.6, zf + ph + 0.1, zf + ph + 0.56, mLinen));   // and the lawn-side wall
+      cush.forEach((c) => nm(c, 'pool2_pit_cushion'));
+      nm(box(ix1 - 0.42, ix1, iy1 - 0.75, iy1, zf, zf + 0.15, MAT.deck), 'pool2_pit_step'); nm(box(ix1 - 0.21, ix1, iy1 - 0.75, iy1, zf + 0.15, zf + 0.3, MAT.deck), 'pool2_pit_step');
+      nm(box(ix0 + sd + 0.15, ix1 - 0.55, iy0 + sd + 0.2, iy1 - 0.15, zf, zf + 0.008, MAT.rug || mLinen), 'pool2_pit_rug');
+      const tx = (ix0 + sd + ix1 - 0.4) / 2, ty = (iy0 + sd + iy1) / 2 + 0.05; nm(box(tx - 0.4, tx + 0.4, ty - 0.3, ty + 0.3, zf + 0.008, zf + 0.34, MAT.deck), 'pool2_pit_table');
+      { const prof = [[0, 0], [0.09, 0], [0.13, 0.05], [0.15, 0.13], [0.12, 0.22], [0.07, 0.27], [0.075, 0.3], [0.05, 0.3]], n = 20, P = [], I = [];
+        for (const [r, h] of prof) for (let k = 0; k < n; k++) { const a = Math.PI * 2 * k / n; P.push([tx + r * Math.cos(a), ty + r * Math.sin(a), zf + 0.34 + h]); }
+        for (let j = 0; j < prof.length - 1; j++) for (let k = 0; k < n; k++) { const a = j * n + k, b = j * n + (k + 1) % n; I.push(a, b, b + n, a, b + n, a + n); } nm(meshM(P, I, mClay), 'pool2_pit_clay_pot'); }
+      TROP.pit = { outer: PIT_O, floor: zf, seatDepth: sd, plinth: ph }; }
+    // ---- v23: an outdoor kitchen under cover in the court, against its west edge (second reference): grey concrete bench, timber fronts, a built-in
+    // barbecue and a sink; by the lower-living door, outside the pool barrier
+    { const kx0 = 10.35, kx1 = 12.95, ky0 = 17.2, ky1 = 17.85, z = RL.deck - 0.004, nm = (o, n) => { o.name = n; g.add(o); };   // v23: along the house glass at the pool's west end, facing the lawn and the water
+      nm(box(kx0, kx1, ky0, ky1, z, z + 0.86, mKConc), 'pool2_kitchen_bench'); nm(box(kx0 - 0.03, kx1 + 0.03, ky0 - 0.02, ky1 + 0.03, z + 0.86, z + 0.92, mKConc), 'pool2_kitchen_top');
+      for (let x = kx0 + 0.05; x < kx1 - 0.1; x += 0.5) nm(box(x, x + 0.46, ky1, ky1 + 0.02, z + 0.1, z + 0.8, mKTimber), 'pool2_kitchen_door');   // timber fronts facing the lawn
+      nm(box(kx0 + 0.15, kx0 + 0.95, ky0 + 0.08, ky1 - 0.06, z + 0.92, z + 1.12, mBBQ), 'pool2_bbq'); nm(box(kx0 + 0.15, kx0 + 0.95, ky0 + 0.12, ky1 - 0.1, z + 1.12, z + 1.2, mBBQ), 'pool2_bbq_lid');
+      nm(box(kx1 - 0.85, kx1 - 0.35, ky0 + 0.12, ky1 - 0.12, z + 0.86, z + 0.925, MAT.stainless), 'pool2_kitchen_sink');
+      g.add(box(kx1 - 0.62, kx1 - 0.59, ky0 + 0.06, ky0 + 0.09, z + 0.92, z + 1.2, MAT.stainless));
+      TROP.kitchen = [kx0, ky0, kx1, ky1]; }
     add(g);
   }
-  window.MK_POOL2 = { version: TROPICAL ? 22 : 21, TROPICAL, TROP, LAWN_POOL: TROPICAL ? LAWN_POOL : null, VIEW_MOSS, WG_IN, GARDEN_IN, LAWN_EDGE, LAWN: LAWN_EDGE.concat([[10.0, 20.5], [4.27, 20.5]]), ISLAND_RECT: ISLAND, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND: TROPICAL ? LAWN_POOL : VIEW_MOSS, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
+  window.MK_POOL2 = { version: TROPICAL ? 22 : 21, TROPICAL, TROP, LAWN_POOL: TROPICAL ? LAWN_POOL : null, PIT_O: TROPICAL ? PIT_O : null, VIEW_MOSS, WG_IN, GARDEN_IN, LAWN_EDGE, LAWN: LAWN_EDGE.concat([[10.0, 20.5], [4.27, 20.5]]), ISLAND_RECT: ISLAND, v17d: { stone: STONE, deck: 'silvered Japanese cedar look' }, V17, COPE: V17.COPE, PLAT: V17.PLAT, GARDEN, WEST_SCREEN, MOSS, MOSS_ROCKS, STEPOUT_FILL, P02_STEPS, LILY, lilies: window.MK_POOL2_LILIES, TRAY, POUFS, DECK_LOUNGERS, DECK_TABLE, TREE2: V17.TREE2, PALE_ROCKS, BAMBOO, padZ2: V17.padZ2, POOL_SURVEY, BAYFILL, EAST_X, EDECK, SCREEN, WEDGE_Y, RL, POOL, PAVING, ENG, LAND, ISLAND: TROPICAL ? LAWN_POOL : VIEW_MOSS, SOIL, COURT, NOOK, TROUGH, trough: null, DECK_EX, POOLDECK, WEDGE, WEDGE_RAIL, GYMSTRIP, BED, STEPPERS, LOUNGERS, GRADE, EDGE, GATE, EDGE_B, ISL_B, STAND, COURT_B, CASCADE, PODO,
     padZ: window.MK_POOL2_PADZ, LANTERNS, UPLIGHTS, PAVERS, RINGS, STEP, DRIP, OVERHANG_Y, plants, moved: old.length, keptPost: !!keptPost, wall: !!wallGroup };
   const V = ctx.DEFAULT_VIEWS;
   let POOL_ANGLES = null;
